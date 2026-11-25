@@ -98,12 +98,16 @@ These commands include `apps/ai-service`, so make sure its `.venv` exists before
 ### Run apps individually
 
 ```bash
+pnpm dev:all:terminals  # like dev:all, but one terminal tab per app, started in dependency order
+pnpm dev:terminals      # same, skipping docker compose + migrate deploy
 pnpm dev              # frontend + admin + backend + ai-service (no Docker/Stripe)
 pnpm dev:admin        # only admin
 pnpm dev:ai           # only ai-service (via Nx, requires .venv)
 pnpm dev:ai:uvicorn   # only ai-service (via uvicorn, no .venv required)
 pnpm nx run <frontend|admin|backend|ai-service>:dev
 ```
+
+`dev:all:terminals` accepts `--windows` (separate OS windows), `--no-stripe`, `--no-wait` and `--only=backend,frontend`.
 
 ### Local database (Docker)
 
@@ -123,26 +127,43 @@ The schema and migration/seed scripts live in the `@repo/db` package (`packages/
 pnpm prisma:generate:all          # generate client + refresh shared-types browser output & hash stamp
 pnpm prisma:check:generated       # CI guard: verify the generated hash stamp matches the schema
 pnpm --filter @repo/db db:migrate:dev
+pnpm --filter @repo/db db:migrate:deploy     # apply pending migrations (used by dev:all)
+pnpm --filter @repo/db db:migrate:dev:test   # migrate the test database
 pnpm --filter @repo/db db:migrate:reset
 pnpm --filter @repo/db db:seed
 pnpm --filter @repo/db db:seed:users
 pnpm --filter @repo/db db:seed:sus   # seed/reset the SUS usability-study participants
+pnpm --filter @repo/db db:backfill:escrows   # one-off: add missing escrows to older ASSIGNED jobs (dry run by default)
 ```
+
+If you change `packages/db/prisma/schema.prisma`, run `pnpm prisma:generate:all` and commit the updated hash stamp under `packages/shared-types/src/generated/prisma/`, or CI fails.
 
 ### Tests
 
 ```bash
 pnpm --filter backend test               # Jest unit tests
 pnpm --filter backend test:e2e           # Jest e2e tests
+pnpm --filter backend test:vitest        # Vitest tests
 pnpm --filter backend test:integration   # Vitest integration tests (test database)
-pnpm nx run frontend:e2e                 # Playwright golden-journey e2e
+pnpm nx run frontend:e2e                 # Playwright e2e (golden journey + escrow fund page)
 ```
 
-### Stripe webhook forwarding (backend)
+Backend tests load `apps/backend/.env.test`, so it must exist and point at `craftybass_test`.
+
+### Stripe (backend)
 
 ```bash
-pnpm stripe:listen
+pnpm stripe:listen              # forward webhooks to http://localhost:3005/api/v1/payments/webhook
+pnpm stripe:trigger:succeeded   # fire a test payment_intent.succeeded event
+pnpm stripe:trigger:failed      # fire a test payment_intent.payment_failed event
 ```
+
+## CI
+
+`.github/workflows/ci.yml` runs on pushes to `main`, pull requests and manual dispatch:
+
+1. `prisma-generated-check` (Ubuntu) - `pnpm prisma:check:generated`.
+2. `affected` (self-hosted Windows) - sets up Python 3.11 and the ai-service venv, then runs `affected:lint`, `affected:test` and `affected:build`, uploading coverage reports. It is skipped for PRs from forks.
 
 ## Deployment
 
@@ -223,7 +244,7 @@ Deliverable: validated project outcomes aligned with dissertation/report require
 - Data model is stable in `packages/db/prisma/schema.prisma` (marketplace domain).
 - Auth lives in `packages/auth/` (`@repo/auth`) with marketplace RBAC in `packages/auth/src/access.ts`.
 - Backend modules wired in `apps/backend/src/app.module.ts`: `users`, `profiles`, `jobs`, `quotes`, `material-requests`, `escrow`, `categories`, `classification`, `reviews`, `recommendations`, `verification`, `uploads`, `conversations`, `reports`, `consent`, `legal`, `admin`, `webhooks`, `translation`, `notifications`, `health`.
-- Frontend has multilingual (en/si/ta) marketplace pages routed under `[locale]`: home, jobs, quotes, messages, dashboard, account, notifications, and legal/marketing pages.
+- Frontend has multilingual (en/si/ta) marketplace pages routed under `[locale]`: home, sign-in/sign-up, account recovery, jobs, quotes, messages, dashboard, account, notifications, trades, and about/contact/guarantee/terms/privacy-policy pages.
 - Admin console (`apps/admin`) covers users, jobs, escrow, reviews, verifications, reports, categories, audit log, and settings.
 - Escrow/Stripe payments are integrated (webhook forwarding via `pnpm stripe:listen`).
 - Production deployment stack is in `deploy/oracle`.
