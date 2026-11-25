@@ -186,7 +186,7 @@ The frontend and admin apps are deployed separately (Vercel) and proxy `/api/*` 
 
 ## Implementation Roadmap
 
-This roadmap is based on the approved project scope.
+This roadmap is based on the approved project scope. All six phases are complete.
 
 ### Phase 1: Core Platform Foundation ✅
 
@@ -230,14 +230,14 @@ Deliverable: explainable multi-factor tradesman recommendation engine. **Complet
 
 Deliverable: usable tri-lingual web app across homeowner and tradesman journeys. **Complete**: the frontend is routed under a `[locale]` segment (en/si/ta) backed by the backend `translation/` module, with auth, dashboard, jobs, quotes, and messaging pages built.
 
-### Phase 6: Quality, Evaluation, and Submission 🚧
+### Phase 6: Quality, Evaluation, and Submission ✅
 
 - Backend tests: unit + integration for auth, jobs, quotes, AI classification, and recommendation scoring.
 - Frontend tests: core journey e2e tests (post job, receive quote, accept quote, review tradesman).
-- Run SUS-based usability evaluation with participants and compute average SUS score. ✅
+- Run SUS-based usability evaluation with participants and compute average SUS score.
 - Compare results against informal baseline process (time to hire, confidence, transparency).
 
-Deliverable: validated project outcomes aligned with dissertation/report requirements. **In progress**: backend Jest unit/e2e and Vitest integration suites (job-quote-escrow lifecycle, recommendations authz) and the Playwright golden-journey e2e are in place; the SUS usability study is complete (participant accounts seeded via `db:seed:sus`); the baseline comparison remains.
+Deliverable: validated project outcomes aligned with dissertation/report requirements. **Complete**: backend Jest unit/e2e and Vitest integration suites (job-quote-escrow lifecycle, recommendations authz) and the Playwright e2e (golden journey, escrow fund page) are in place; the SUS usability study (participant accounts seeded via `db:seed:sus`) and the comparison against the informal baseline process are done.
 
 ## Current Repository Status
 
