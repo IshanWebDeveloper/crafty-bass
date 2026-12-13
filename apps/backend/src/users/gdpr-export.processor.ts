@@ -12,7 +12,16 @@ interface GdprExportJobData {
   userId: string;
 }
 
-@Processor('gdpr-export')
+// This queue is idle almost all the time. With BullMQ's defaults (drainDelay 5s,
+// stalledInterval 30s) an idle worker still sends ~26 Redis commands a minute
+// (~37k/day), which burns a metered Redis plan such as Upstash's free tier.
+// A new job still wakes the worker immediately through the queue marker, so a
+// long drainDelay adds no latency. A 5 min stalled check only slows recovery of
+// a job whose worker crashed, which is fine for GDPR exports.
+@Processor('gdpr-export', {
+  drainDelay: 300, // seconds
+  stalledInterval: 300_000, // milliseconds
+})
 export class GdprExportProcessor extends WorkerHost {
   private readonly logger = new Logger(GdprExportProcessor.name);
   private readonly resend?: Resend;
